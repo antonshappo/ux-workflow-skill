@@ -21,6 +21,8 @@ The skill keeps everything in the project folder. At the start of each session i
 - Creates the project folder structure and starter files.
 - Leads you through 15 stages and never skips ahead without your confirmation.
 - Asks questions in small blocks and saves each answer to the right file straight away.
+- Tracks everything that comes into the project from outside: documents, meeting recordings, exports. A materials register and a check script show new, missing and unprocessed files.
+- On "process the recording" it turns a raw meeting transcription into a transcript split by speaker and a summary.
 - Keeps decisions apart from events: the reasoning lives in one file, the timeline in another.
 - At the end of a session it lists the pending edits and writes them only after you confirm.
 - Checks interview quotes against the source word for word before writing them down.
@@ -78,30 +80,39 @@ It also records how well the task is grounded (low, medium or high confidence), 
 Folder and file names are in Russian or English exactly as shown; the comments are translations.
 
 ```
-project-management/
-  project-state.md             ← where I am and what comes next
-  решения-и-обоснования.md     ← decisions and their reasoning
-  журнал-изменений.md          ← change log
+00-материалы/                    ← everything that came from outside
+00-обсуждения/                   ← meetings and chats: recording, transcript, summary
 
-01-intake/
-02-types/
-03-основание-задачи/           ← rationale for the task
-04-стейкхолдеры/               ← stakeholders
-05-analysis/
-06-references/
-07-current-state/
-08-goals/
-09-hypotheses/
-10-structure/
-11-research/
-12-artifacts/
-13-testing/
-14-handoff/
-15-knowledge/
-16-archive/
+01-вход-в-задачу/                ← task intake
+02-тип-задачи/                   ← task type
+03-основание-задачи/             ← rationale for the task
+04-стейкхолдеры/                 ← stakeholders
+05-анализ/                       ← analysis
+06-референсы/                    ← references
+07-текущее-состояние/            ← current state, only when improving something existing
+08-цели/                         ← goals
+09-гипотезы/                     ← hypotheses
+10-структура/                    ← solution structure
+11-исследование/                 ← research
+12-артефакты/                    ← artifacts
+13-тестирование/                 ← testing
+14-передача-в-разработку/        ← handoff
+15-итоги-и-знания/               ← outcomes and lessons
+16-архив/                        ← archive
+
+управление-проектом/             ← project management
+  project-state.md               ← where I am and what comes next
+  реестр-материалов.md           ← materials register: what came in
+  реестр-артефактов.md           ← artifacts register: what was made
+  решения-и-обоснования.md       ← decisions and their reasoning
+  журнал-изменений.md            ← change log
+
+инструкция.md                    ← guide: what lives where
 ```
 
 Files inside the stage folders are created as the work reaches them, not all at once.
+
+**Projects started on version 1** use the old folder names (`01-intake`, `11-research`, `project-management`). The skill recognises them and keeps working with the old names without renaming anything. Moving a project to the new names happens only on an explicit command, with a dry run first.
 
 ## What is inside the skill
 
@@ -113,7 +124,27 @@ skills/ux-workflow/
     questions-bank.md               ← questions for each stage
     folder-structure.md             ← folder structure
     project-state-template.md       ← template of the state file
+    materials.md                    ← rules for materials and discussions
+    recordings.md                   ← processing a meeting recording
+    layout-v1.md                    ← working in a project with the old folder names
+    user-guide-template.md          ← template of the "what lives where" guide
+  scripts/
+    check_materials.py              ← checks the project against the registers, read-only
+    migrate_layout.py               ← moves a project to the new folder names
 ```
+
+The scripts need Python 3 and no third-party packages. Without Python the skill still works, but does the checks by hand.
+
+## Versions and rollback
+
+Every version is a GitHub release with a `ux-workflow.zip` archive. To go back to an earlier version:
+
+```bash
+gh release download v2.0.0 -R antonshappo/ux-workflow-skill -p ux-workflow.zip
+rm -rf ~/.claude/skills/ux-workflow && unzip ux-workflow.zip -d ~/.claude/skills/
+```
+
+Without `gh`, download the archive from the release page.
 
 ## Author
 
