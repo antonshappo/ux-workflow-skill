@@ -21,9 +21,12 @@ STATE = "project-state.md"
 MAT_REG = "реестр-материалов.md"
 ART_REG = "реестр-артефактов.md"
 ZONES_V2 = ("00-материалы", "00-обсуждения")
-DISCUSSIONS = "00-обсуждения"
-TRANSCRIPT_SUFFIX = " - транскрипт.md"
-SUMMARY_SUFFIX = " - резюме.md"
+# Пара «транскрипт → резюме» узнаётся по общей базе имени. Транскрипт ищется
+# в зонах из PAIR_ZONES_V2, резюме — во всём проекте: резюме интервью лежит
+# в папке этапа, а не рядом с транскриптом. Версия в конце (" v2", " (v1)") не мешает.
+PAIR_ZONES_V2 = ("00-обсуждения", "00-материалы")
+TRANSCRIPT_RE = re.compile(r"^(.*) - транскрипт(?: v\d+| \(v\d+\))?\.md$")
+SUMMARY_RE = re.compile(r"^(.*) - резюме(?: v\d+| \(v\d+\))?\.md$")
 
 STAGE_RE = re.compile(r"^(0[1-9]|1[0-6])-")
 ROOT_IGNORED_DIRS = {"_temp"}
@@ -287,7 +290,7 @@ def parse_scope(text):
 
 # ---------- сверка ----------
 
-def analyze(root, mgmt, zones, check_stray, has_stages, check_artifacts, pair_zone=None):
+def analyze(root, mgmt, zones, check_stray, has_stages, check_artifacts, pair_zones=()):
     exact = {}
     files = list_files(root, exact)
     all_files = {rel for rel, _path, _size in files}
@@ -456,16 +459,20 @@ def analyze(root, mgmt, zones, check_stray, has_stages, check_artifacts, pair_zo
         return "%s/ (папка, %d %s, похоже на пачку)" % (
             folder, total, plural(total, "файл", "файла", "файлов"))
 
-    # транскрипт без резюме: пара ищется по имени во всей папке обсуждений
+    # транскрипт без резюме: транскрипт — в зонах пар, резюме — где угодно в проекте
     no_summary = []
-    if pair_zone:
-        in_zone = [rel for rel, _p, _s in files if rel.startswith(pair_zone + "/")]
-        names = {posixpath.basename(rel) for rel in in_zone}
-        for rel in in_zone:
-            name = posixpath.basename(rel)
-            if name.endswith(TRANSCRIPT_SUFFIX):
-                if name[: -len(TRANSCRIPT_SUFFIX)] + SUMMARY_SUFFIX not in names:
-                    no_summary.append(show(rel))
+    if pair_zones:
+        summary_bases = set()
+        for rel in all_files:
+            found = SUMMARY_RE.match(posixpath.basename(rel))
+            if found:
+                summary_bases.add(found.group(1))
+        for rel in sorted(all_files):
+            if not any(rel.startswith(z + "/") for z in pair_zones):
+                continue
+            found = TRANSCRIPT_RE.match(posixpath.basename(rel))
+            if found and found.group(1) not in summary_bases:
+                no_summary.append(show(rel))
 
     odd = sorted(
         true_rel for rel, true_rel in exact.items()
@@ -533,7 +540,7 @@ BLOCKS = (
     ("moved", "Перенесённые"),
     ("duplicates", "Дубли"),
     ("packs", "Изменившиеся пачки"),
-    ("no_summary", "Обсуждения без резюме"),
+    ("no_summary", "Транскрипты без резюме"),
     ("artifacts", "Артефакты не в реестре"),
     ("odd_names", "Необычные пробелы в именах"),
 )
@@ -582,7 +589,7 @@ def run(root):
     mgmt_abs = find_child(root, MGMT_V2)
     has_register = bool(mgmt_abs and find_child(mgmt_abs, ART_REG))
     result = analyze(root, MGMT_V2, list(ZONES_V2), check_stray=True, has_stages=True,
-                     check_artifacts=has_register, pair_zone=DISCUSSIONS)
+                     check_artifacts=has_register, pair_zones=PAIR_ZONES_V2)
     return 0, head + "\n" + render(result, with_artifacts=has_register)
 
 

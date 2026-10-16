@@ -23,9 +23,11 @@ The skill keeps everything in the project folder. At the start of each session i
 - Asks questions in small blocks and saves each answer to the right file straight away.
 - Tracks everything that comes into the project from outside: documents, meeting recordings, exports. A materials register and a check script show new, missing and unprocessed files.
 - On "process the recording" it turns a raw meeting transcription into a transcript split by speaker and a summary.
+- On "process the interview" it turns a respondent interview into a transcript split by speaker and a summary organised by the interview guide questions and the hypotheses. Quotes are checked against the transcript by a script; disputed passages are listed with timestamps so you can check them against the recording.
 - Keeps decisions apart from events: the reasoning lives in one file, the timeline in another.
 - At the end of a session it lists the pending edits and writes them only after you confirm.
 - Checks interview quotes against the source word for word before writing them down.
+- Names its version at the start of a session, so you can see which copy of the skill is running.
 - Keeps `project-state.md` from bloating on long projects.
 
 ## Install
@@ -126,11 +128,13 @@ skills/ux-workflow/
     project-state-template.md       ← template of the state file
     materials.md                    ← rules for materials and discussions
     recordings.md                   ← processing a meeting recording
+    interviews.md                   ← processing a respondent interview
     layout-v1.md                    ← working in a project with the old folder names
     user-guide-template.md          ← template of the "what lives where" guide
   scripts/
     check_materials.py              ← checks the project against the registers, read-only
     migrate_layout.py               ← moves a project to the new folder names
+    verify_quotes.py                ← checks summary quotes against the transcript
 ```
 
 The scripts need Python 3 and no third-party packages. Without Python the skill still works, but does the checks by hand.
