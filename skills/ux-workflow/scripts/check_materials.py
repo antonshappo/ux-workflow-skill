@@ -30,7 +30,7 @@ SUMMARY_RE = re.compile(r"^(.*) - резюме(?: v\d+| \(v\d+\))?\.md$")
 
 STAGE_RE = re.compile(r"^(0[1-9]|1[0-6])-")
 ROOT_IGNORED_DIRS = {"_temp"}
-ROOT_IGNORED_FILES = {"инструкция.md", "CLAUDE.md"}
+ROOT_IGNORED_FILES = {"инструкция.md", "CLAUDE.md", "AGENTS.md"}
 UNPROCESSED = {"не разобран", "разобран частично", "ждёт расшифровки", "ждет расшифровки"}
 SKIP_DUPLICATES = {"не нужен", "удалён", "удален"}
 DELETED = {"удалён", "удален"}
@@ -206,7 +206,9 @@ def resolve_target(raw, base_rel):
     target = raw.strip()
     bracketed = target.startswith("<") and target.endswith(">")
     if bracketed:
-        target = target[1:-1].strip()
+        # Внутри <…> путь берётся как есть: пробел в конце имени папки бывает
+        # настоящим, и его обрезка делает папку «пропавшей».
+        target = target[1:-1]
     if not target or target.startswith("#") or URL_RE.match(target):
         return None
     if not bracketed:
@@ -239,8 +241,18 @@ def parse_materials(text, base_rel):
             if status in UNPROCESSED:
                 unprocessed += 1
             cell = cells[file_col]
-            pack = PACK_RE.search(nfc(cell))
-            for raw in LINK_RE.findall(cell):
+            links = list(LINK_RE.finditer(cell))
+            for k, link in enumerate(links):
+                # Пометка «папка, N файлов» относится к ссылке, после которой стоит.
+                # Если ссылка в ячейке одна — к ней, где бы пометка ни стояла.
+                if len(links) == 1:
+                    segment = cell
+                else:
+                    end = links[k + 1].start() if k + 1 < len(links) else len(cell)
+                    before = cell[:link.start()] if k == 0 else ""
+                    segment = before + cell[link.end():end]
+                pack = PACK_RE.search(nfc(segment))
+                raw = link.group(1)
                 path = resolve_target(raw, base_rel)
                 if path is None:
                     continue
